@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>💈 Barbeder IA — Tu barbero influencer</title>
+<meta name="theme-color" content="#F6EFDD">
+
+<!-- PWA / Modo App para iPhone -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Barbeder IA">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          paper: "#F6EFDD",
+          paperDark: "#EFE6CE",
+          ink: "#232323",
+          navy: "#25324A",
+          margin: "#C1443D",
+          gold: "#C99A2E",
+          hlyellow: "#F4D35E",
+          hlgreen: "#7A9E7E",
+          hlblue: "#7FA6C9",
+          hlpink: "#E1A6A3"
+        },
+        fontFamily: {
+          hand: ['Caveat', 'cursive'],
+          body: ['Patrick Hand', 'cursive'],
+          mono: ['JetBrains Mono', 'monospace']
+        }
+      }
+    }
+  }
+</script>
+
+<style>
+  html, body { height: 100%; }
+  body {
+    background: #EAE0C4;
+    font-family: 'Patrick Hand', cursive;
+    color: #232323;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .hoja {
+    background-color: #F6EFDD;
+    background-image: repeating-linear-gradient(#F6EFDD 0 31px, rgba(127,166,201,.35) 31px 32px);
+    background-position: 0 6px;
+    position: relative;
+  }
+  .margen::before {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: 64px;
+    width: 2px;
+    background: rgba(193,68,61,.45);
+  }
+
+  .espiral {
+    background:
+      radial-gradient(circle at 10px 14px, #ffffff 3px, transparent 4px),
+      radial-gradient(circle at 10px 14px, #00000022 4.5px, transparent 5px);
+    background-repeat: repeat-y;
+    background-size: 100% 30px;
+    width: 34px;
+  }
+
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-thumb { background: #C99A2E; border-radius: 10px; }
+
+  .tab-libreta {
+    font-family: 'Caveat', cursive;
+    font-weight: 700;
+    font-size: 1.15rem;
+    padding: .35rem 1rem .4rem;
+    border-radius: .4rem .4rem 0 0;
+    cursor: pointer;
+    border: 1px solid rgba(0,0,0,.12);
+    border-bottom: none;
+    box-shadow: 1px 2px 3px rgba(0,0,0,.08);
+    transition: transform .12s;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .tab-libreta:hover { transform: translateY(-2px); }
+  .tab-libreta.active { transform: translateY(-2px); box-shadow: 1px 3px 6px rgba(0,0,0,.15); }
+
+  .washi {
+    position: absolute;
+    top: -10px; left: 50%;
+    transform: translateX(-50%) rotate(-2deg);
+    width: 90px; height: 22px;
+    background: repeating-linear-gradient(45deg, rgba(201,154,46,.55) 0 6px, rgba(201,154,46,.3) 6px 12px);
+    opacity: .85;
+    box-shadow: 0 1px 2px rgba(0,0,0,.2);
+  }
+
+  .idea-card {
+    background: #FFFDF6;
+    border: 1px dashed rgba(35,35,35,.35);
+    position: relative;
+  }
+
+  .chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem;
+    font-weight: 600;
+    padding: .2rem .5rem;
+    border-radius: .3rem;
+    background: rgba(37,50,74,.08);
+    color: #25324A;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  textarea, input, select {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 16px !important;
+  }
+
+  .btn-tinta {
+    background: #25324A;
+    color: #F6EFDD;
+  }
+  .btn-tinta:hover { background: #1a2436; }
+
+  .burbuja-user {
+    background: #F4D35E;
+    border-radius: 14px 14px 2px 14px;
+  }
+  .burbuja-ia {
+    background: #FFFDF6;
+    border: 1px solid rgba(0,0,0,.1);
+    border-radius: 14px 14px 14px 2px;
+  }
+
+  .fade-in { animation: fadeIn .25s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px);} to { opacity: 1; transform: translateY(0);} }
+
+  .scroll-fino::-webkit-scrollbar { width: 6px; }
+</style>
+</head>
+
+<body class="min-h-screen">
+
+  <div id="toastStack" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-[90vw]"></div>
+
+  <div class="max-w-6xl mx-auto p-2 md:p-6">
+
+    <!-- Encabezado -->
+    <div class="flex items-start gap-3 mb-3">
+      <div class="text-center">
+        <div class="text-4xl md:text-5xl">💈</div>
+      </div>
+      <div class="flex-1">
+        <h1 id="tituloApp" class="font-hand text-4xl md:text-6xl text-navy leading-none">Barbeder IA</h1>
+        <p class="text-ink/70 text-xs md:text-base -mt-1">Tu barbero influencer: contenido listo para publicar.</p>
+      </div>
+      <div class="text-right hidden sm:block">
+        <div id="reloj" class="font-mono text-navy font-bold text-lg">00:00</div>
+        <div id="fechaHoy" class="text-xs text-ink/60 capitalize max-w-[220px]"></div>
+      </div>
+    </div>
+
+    <!-- Navegación -->
+    <div class="flex gap-1 overflow-x-auto pb-1 pl-2 scroll-fino" id="tabs">
+      <div class="tab-libreta bg-hlyellow" data-tab="chat">💬 Chat</div>
+      <div class="tab-libreta bg-hlblue" data-tab="reels">🎥 Reels/TikTok</div>
+      <div class="tab-libreta bg-hlpink" data-tab="fotos">📸 Fotos</div>
+      <div class="tab-libreta bg-hlgreen" data-tab="notas">📝 Notas Perfil</div>
+      <div class="tab-libreta bg-hlyellow" data-tab="historias">📱 Historias</div>
+      <div class="tab-libreta bg-hlblue" data-tab="concursos">🏆 Concursos</div>
+      <div class="tab-libreta bg-hlpink" data-tab="hashtags">#️⃣ Captions</div>
+      <div class="tab-libreta bg-hlgreen" data-tab="memoria">🧠 Memoria</div>
+      <div class="tab-libreta bg-hlyellow" data-tab="ajustes">⚙️ Ajustes</div>
+    </div>
+
+    <!-- Hoja Principal -->
+    <div class="flex rounded-b-lg rounded-tr-lg overflow-hidden shadow-xl">
+      <div class="espiral hidden sm:block flex-shrink-0"></div>
+      <div class="hoja margen flex-1 p-3 md:p-6 pl-6 md:pl-16 min-h-[65vh]">
+
+        <!-- TAB: CHAT -->
+        <div data-panel="chat" class="panel">
+          <div id="chatHistorial" class="space-y-3 mb-4 max-h-[50vh] overflow-y-auto scroll-fino pr-1"></div>
+          <form id="formChat" class="flex gap-2 items-end">
+            <textarea id="inputPregunta" rows="1" required placeholder="Pregúntale a Barbeder..." class="flex-1 p-3 rounded-lg border border-ink/20 outline-none resize-none focus:border-navy"></textarea>
+            <button type="submit" class="btn-tinta font-hand text-xl px-4 py-3 rounded-lg active:scale-95 transition">Enviar ✍️</button>
+          </form>
+        </div>
+
+        <!-- TAB: REELS -->
+        <div data-panel="reels" class="panel hidden">
+          <p class="text-ink/70 mb-3 text-sm">Genera una estrategia completa + prompt listo para crear la imagen/video base de tu Reel.</p>
+          <button onclick="generarIdea('reel')" class="btn-tinta font-hand text-xl px-5 py-2.5 rounded-lg active:scale-95 transition mb-4">🎬 Generar idea + multimedia</button>
+          <div id="resultadoReels" class="space-y-4"></div>
+        </div>
+
+        <!-- TAB: FOTOS -->
+        <div data-panel="fotos" class="panel hidden">
+          <p class="text-ink/70 mb-3 text-sm">Genera la idea de foto y crea la imagen realista lista para usar.</p>
+          <button onclick="generarIdea('foto')" class="btn-tinta font-hand text-xl px-5 py-2.5 rounded-lg active:scale-95 transition mb-4">📸 Generar idea + foto lista</button>
+          <div id="resultadoFotos" class="space-y-4"></div>
+        </div>
+
+        <!-- TAB: NOTAS INSTAGRAM -->
+        <div data-panel="notas" class="panel hidden">
+          <p class="text-ink/70 mb-3 text-sm">Frases cortas, directas y con estilo para actualizar las <strong>Notas de Instagram</strong> de @barbeder_.</p>
+          <button onclick="generarNotas()" class="btn-tinta font-hand text-xl px-5 py-2.5 rounded-lg active:scale-95 transition mb-4">📝 Generar pack de notas</button>
+          <div id="resultadoNotas" class="space-y-3"></div>
+        </div>
+
+        <!-- TAB: HISTORIAS -->
+        <div data-panel="historias" class="panel hidden">
+          <p class="text-ink/70 mb-3 text-sm">Ideas de historias interactivas para mantener conectado a tu público.</p>
+          <button onclick="generarIdea('historia')" class="btn-tinta font-hand text-xl px-5 py-2.5 rounded-lg active:scale-95 transition mb-4">📱 Generar historia</button>
+          <div id="resultadoHistorias" class="space-y-4"></div>
+        </div>
+
+        <!-- TAB: CONCURSOS -->
+        <div data-panel="concursos" class="panel hidden">
+          <p class="text-ink/70 mb-3 text-sm">Estrategias de concursos para sumar seguidores y clientes.</p>
+          <button onclick="generarIdea('concurso')" class="btn-tinta font-hand text-xl px-5 py-2.5 rounded-lg active:scale-95 transition mb-4">🏆 Generar concurso</button>
+          <div id="resultadoConcursos" class="space-y-4"></div>
+        </div>
+
+        <!-- TAB: HASHTAGS -->
+        <div data-panel="hashtags" class="panel hidden">
+          <p class="text-ink/70 mb-3 text-sm">Set de texto y hashtags adaptado a Barbeder.</p>
+          <button onclick="generarCaptions()" class="btn-tinta font-hand text-xl px-5 py-2.5 rounded-lg active:scale-95 transition mb-4">#️⃣ Generar caption</button>
+          <div id="resultadoHashtags" class="space-y-3"></div>
+        </div>
+
+        <!-- TAB: MEMORIA -->
+        <div data-panel="memoria" class="panel hidden">
+          <div class="flex justify-between items-center mb-3">
+            <h2 class="font-hand text-3xl text-navy">Ideas guardadas</h2>
+            <button onclick="borrarMemoria()" class="chip bg-margin/10 text-margin border border-margin/30 hover:bg-margin/20">🗑️ Borrar todo</button>
+          </div>
+          <div id="listaGuardadas" class="space-y-2 mb-6"></div>
+          <h3 class="font-hand text-2xl text-navy mt-2 mb-1">🗒️ Historial de chat</h3>
+          <div id="listaHistorial" class="space-y-1 text-sm text-ink/80"></div>
+        </div>
+
+        <!-- TAB: AJUSTES -->
+        <div data-panel="ajustes" class="panel hidden">
+          <h2 class="font-hand text-3xl text-navy mb-3">Perfil Barbeder</h2>
+          <form id="formAjustes" class="space-y-3 max-w-md">
+            <div>
+              <label class="text-xs text-ink/60 block mb-1">Nombre / Marca</label>
+              <input id="cfgNombre" type="text" class="w-full p-3 rounded-lg border border-ink/20 outline-none focus:border-navy" placeholder="Barbeder">
+            </div>
+            <div>
+              <label class="text-xs text-ink/60 block mb-1">Barbería / Local</label>
+              <input id="cfgBarberia" type="text" class="w-full p-3 rounded-lg border border-ink/20 outline-none focus:border-navy" placeholder="Barbeder Studio">
+            </div>
+            <div>
+              <label class="text-xs text-ink/60 block mb-1">Ciudad</label>
+              <input id="cfgCiudad" type="text" class="w-full p-3 rounded-lg border border-ink/20 outline-none focus:border-navy" placeholder="Santiago">
+            </div>
+            <div>
+              <label class="text-xs text-ink/60 block mb-1">Especialidad</label>
+              <select id="cfgEspecialidad" class="w-full p-3 rounded-lg border border-ink/20 outline-none focus:border-navy">
+                <option value="fade">Fade y degradados limpios</option>
+                <option value="barba">Barbas y contornos</option>
+                <option value="diseno">Freestyle y diseños</option>
+                <option value="todo">Corte integral y estilo</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-tinta font-hand text-xl px-5 py-2.5 rounded-lg active:scale-95 transition">💾 Guardar cambios</button>
+          </form>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Guía iPhone -->
+    <div class="mt-6 idea-card rounded-lg p-4 relative">
+      <div class="washi"></div>
+      <h3 class="font-hand text-2xl text-navy mb-1">📲 Cómo instalar esta app en tu iPhone</h3>
+      <ol class="text-sm text-ink/80 list-decimal pl-5 space-y-1">
+        <li>Guarda o sube este archivo a tu <strong>iCloud Drive</strong> (o envíatelo por correo / Google Drive).</li>
+        <li>Abre el archivo desde la app <strong>Archivos (Files)</strong> o desde <strong>Safari</strong> en tu iPhone.</li>
+        <li>Toca el botón <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba 📤 en Safari).</li>
+        <li>Selecciona <strong>"Agregar a inicio" (Add to Home Screen)</strong>.</li>
+        <li>¡Listo! Se creará un icono directo en la pantalla de tu iPhone como una app nativa.</li>
+      </ol>
+    </div>
+
+  </div>
+
+<script>
+const KEY_PERFIL = "barbeder_perfil_v2";
+const KEY_CHAT = "barbeder_chat_v2";
+const KEY_GUARDADAS = "barbeder_guardadas_v2";
+
+let perfil = { nombre: "Barbeder", barberia: "Barbeder Studio", ciudad: "Santiago", especialidad: "fade" };
+let chatHistorial = [];
+let ideasGuardadas = [];
+
+function cargarTodo() {
+  try {
+    const p = localStorage.getItem(KEY_PERFIL); if (p) perfil = { ...perfil, ...JSON.parse(p) };
+    const c = localStorage.getItem(KEY_CHAT); if (c) chatHistorial = JSON.parse(c);
+    const g = localStorage.getItem(KEY_GUARDADAS); if (g) ideasGuardadas = JSON.parse(g);
+  } catch (e) {}
+}
+function guardarPerfil() { try { localStorage.setItem(KEY_PERFIL, JSON.stringify(perfil)); } catch (e) {} }
+function guardarChat() { try { localStorage.setItem(KEY_CHAT, JSON.stringify(chatHistorial)); } catch (e) {} }
+function guardarIdeas() { try { localStorage.setItem(KEY_GUARDADAS, JSON.stringify(ideasGuardadas)); } catch (e) {} }
+
+function sanitizar(str) {
+  return String(str ?? "").replace(/[&<>'"]/g, t => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[t] || t));
+}
+
+function toast(msg, tipo = "success") {
+  const stack = document.getElementById("toastStack");
+  const el = document.createElement("div");
+  el.className = `px-4 py-2 rounded-lg font-body shadow-lg fade-in ${tipo === 'error' ? 'bg-margin text-white' : 'bg-hlgreen text-ink'}`;
+  el.innerText = msg;
+  stack.appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 300); }, 2500);
+}
+
+function actualizarReloj() {
+  const ahora = new Date();
+  document.getElementById("reloj").innerText = ahora.toLocaleTimeString("es-CL");
+  document.getElementById("fechaHoy").innerText = ahora.toLocaleDateString("es-CL", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+}
+setInterval(actualizarReloj, 1000);
+
+/* Banco de Frases para Notas de Instagram */
+const FRASES_NOTAS = [
+  "💈 Cupos disponibles para hoy. Hablame al DM 📥",
+  "Un buen fade cambia el día ✂️🔥",
+  "Precisión y estilo. Pide tu hora ⚡",
+  "Hoy se corta. ¿Te anotas? 💈",
+  "Menos charla, más degradado ✂️",
+  "¿Sombra baja o media hoy? 👇",
+  "Agenda abierta para el fin de semana 📅",
+  "Modo barbería activado 🔌💈",
+  "Barbeder en la casa ✂️⚡",
+  "No dejes tu corte para el lunes 🚫🔥"
+];
+
+function generarNotas() {
+  const cont = document.getElementById("resultadoNotas");
+  const mezcladas = [...FRASES_NOTAS].sort(() => 0.5 - Math.random()).slice(0, 5);
+  
+  cont.innerHTML = mezcladas.map(frase => `
+    <div class="idea-card rounded-lg p-3 flex justify-between items-center fade-in">
+      <span class="font-hand text-2xl text-navy">"${sanitizar(frase)}"</span>
+      <button onclick="copiarTextoDirecto('${sanitizar(frase)}')" class="chip bg-navy/10 hover:bg-navy/20">📋 Copiar Nota</button>
+    </div>
+  `).join("");
+}
+
+/* Base de Ideas de Contenido con Paso a Paso detallado */
+const IDEAS_REELS = [
+  {
+    titulo: "Transición Mágica: El 'Tap' de la Máquina",
+    pasoApaso: `
+      1️⃣ <strong>PREPARACIÓN:</strong> Sienta al cliente con el cabello crecido. Coloca el celular en trípode a la altura de la oreja.<br>
+      2️⃣ <strong>TOMA 1:</strong> Graba 3 segundos tocando suavemente la sien del cliente con la máquina encendida.<br>
+      3️⃣ <strong>CORTAR:</strong> Realiza el corte completo y el fade con acabado natural sin líneas.<br>
+      4️⃣ <strong>TOMA 2:</strong> Vuelve a colocar la cámara EXACTAMENTE en la misma posición y graba el toque final en la piel impecable.<br>
+      5️⃣ <strong>EDICIÓN:</strong> Corta ambos clips en CapCut justo en el milisegundo que la máquina toca la piel. Agrega sonido de 'Swosh'.
+    `,
+    promptImg: "A professional sharp mid skin fade haircut, barber shop background, high details, cinematic lighting, 8k portrait photography"
+  },
+  {
+    titulo: "ASMR Real: Sonido de Tijeras y Navaja",
+    pasoApaso: `
+      1️⃣ <strong>CONFIGURACIÓN:</strong> Apaga la música del local. Acerca el micrófono del iPhone a 10 cm del cliente.<br>
+      2️⃣ <strong>TOMA 1:</strong> Graba 5 segundos del sonido del peine y la tijera puliendo la parte superior.<br>
+      3️⃣ <strong>TOMA 2:</strong> Graba el paso de la navaja en la patilla marcando el contorno (sonido crujiente).<br>
+      4️⃣ <strong>EDICIÓN:</strong> No agregues música. Une los clips rápidos (1.5 segundos cada uno) y pon subtítulos tipo: 'Siente el detalle ✂️'.
+    `,
+    promptImg: "Macro close up of barber scissors cutting hair, sharp details, studio lighting, hyperrealistic"
+  }
+];
+
+const IDEAS_FOTOS = [
+  {
+    titulo: "Perfil Lateral en Claroscuro",
+    pasoApaso: `
+      1️⃣ <strong>LUZ:</strong> Apaga las luces del techo y usa un solo aro de luz/foco posicionado a 45 grados a la derecha del cliente.<br>
+      2️⃣ <strong>POSICIÓN:</strong> Pide al cliente que mire fijo hacia la pared. Muestra todo el degradado desde la patilla hasta la nuca.<br>
+      3️⃣ <strong>CAMARA:</strong> Usa el modo Retrato del iPhone en 'Luz de Estudio' o haz zoom 2x para evitar deformación.<br>
+      4️⃣ <strong>EDICIÓN:</strong> Sube un poco el contraste y baja las sombras en la app de fotos para resaltar el tono de la piel.
+    `,
+    promptImg: "Male portrait showing perfect mid fade haircut, dark aesthetic background, studio lighting, highly detailed skin texture, 8k photo"
+  }
+];
+
+const IDEAS_HISTORIAS = [
+  {
+    titulo: "Encuesta: ¿Fade alto o bajo?",
+    pasoApaso: `
+      1️⃣ <strong>PREPARACIÓN:</strong> Antes de empezar un corte, graba 3 segundos del cliente sentado en el sillón.<br>
+      2️⃣ <strong>STICKER:</strong> Sube la historia y agrega el sticker de <strong>Encuesta</strong> con las opciones "Fade alto 🔥" vs "Fade bajo ✨".<br>
+      3️⃣ <strong>SEGUIMIENTO:</strong> Muestra el resultado final del corte en una segunda historia y revela qué votó la mayoría.<br>
+      4️⃣ <strong>CIERRE:</strong> Agrega sticker de "Link" o "Deslizar hacia arriba" con tu WhatsApp para agendar hora.
+    `,
+    promptImg: "Vertical portrait photo of a barber shop chair with client, warm lighting, phone-shot style, high detail, 9:16 aspect ratio, professional barbershop atmosphere"
+  },
+  {
+    titulo: "Cuenta regresiva: Apertura de agenda",
+    pasoApaso: `
+      1️⃣ <strong>CONTEXTO:</strong> Usa esta historia el jueves o viernes en la tarde, cuando la gente agenda para el fin de semana.<br>
+      2️⃣ <strong>STICKER:</strong> Agrega el sticker de <strong>Cuenta regresiva</strong> apuntando a la hora en que abres cupos (ej: "Abro agenda en...").<br>
+      3️⃣ <strong>FONDO:</strong> Usa como fondo una foto de tu último trabajo terminado (antes/después).<br>
+      4️⃣ <strong>RECORDATORIO:</strong> Instagram notifica automáticamente a quien se suscribió a la cuenta regresiva, así que no necesitas publicar de nuevo.
+    `,
+    promptImg: "Vertical photo barber studio empty chair waiting for client, clean modern barbershop, natural light, 9:16 aspect ratio, editorial style"
+  },
+  {
+    titulo: "Pregúntame lo que quieras (Q&A)",
+    pasoApaso: `
+      1️⃣ <strong>APERTURA:</strong> Graba un video corto tuyo diciendo "Hoy respondo tus dudas sobre cortes, cuidado de barba o precios".<br>
+      2️⃣ <strong>STICKER:</strong> Agrega el sticker de <strong>Preguntas</strong> y déjalo activo por 12-24 horas.<br>
+      3️⃣ <strong>RESPUESTAS:</strong> Responde cada pregunta en historias nuevas, mostrando tu cara o el trabajo terminado como referencia visual.<br>
+      4️⃣ <strong>GUARDAR:</strong> Al final, guarda todas las respuestas en un Destacado llamado "Preguntas Frecuentes" en tu perfil.
+    `,
+    promptImg: "Vertical portrait of confident male barber smiling at camera, barbershop background, natural lighting, phone photography style, 9:16 aspect ratio"
+  }
+];
+
+const IDEAS_CONCURSOS = [
+  {
+    titulo: "Etiqueta a 2 amigos y participa",
+    pasoApaso: `
+      1️⃣ <strong>PREMIO:</strong> Define el premio (ej: un corte + barba gratis) y toma una foto atractiva del resultado que ofreces.<br>
+      2️⃣ <strong>REGLAS:</strong> Pide 3 acciones simples: seguir la cuenta, dar like a la publicación y etiquetar a 2 amigos en los comentarios.<br>
+      3️⃣ <strong>DURACIÓN:</strong> Deja el concurso abierto entre 5 y 7 días para maximizar el alcance.<br>
+      4️⃣ <strong>SORTEO EN VIVO:</strong> Anuncia al ganador en una historia en vivo o grabada, mostrando cómo elegiste (ej: comentario al azar).<br>
+      5️⃣ <strong>SEGUIMIENTO:</strong> Publica el corte del ganador como contenido de agradecimiento, así generas otra pieza de contenido gratis.
+    `,
+    promptImg: "Vertical photo giveaway concept barbershop, prize haircut voucher, festive but professional, 9:16 aspect ratio, high detail phone photography"
+  },
+  {
+    titulo: "Adivina el estilo (interactivo)",
+    pasoApaso: `
+      1️⃣ <strong>SETUP:</strong> Toma una foto del cliente ANTES del corte, pero recorta o difumina el resultado.<br>
+      2️⃣ <strong>DINÁMICA:</strong> Publica pidiendo a la gente que adivine en los comentarios qué estilo le vas a hacer (fade, pompadour, buzz cut, etc.).<br>
+      3️⃣ <strong>PREMIO:</strong> Quien acierte entra al sorteo de un descuento del 50% en su próximo corte.<br>
+      4️⃣ <strong>REVELACIÓN:</strong> Publica el resultado final como historia o reel de "reveal", etiquetando a quienes acertaron.
+    `,
+    promptImg: "Vertical before after concept barber haircut, mystery reveal style, dynamic lighting, 9:16 aspect ratio, editorial barbershop photography"
+  }
+];
+
+const IDEAS_MAP = {
+  reel:     { contId: "resultadoReels",     data: IDEAS_REELS },
+  foto:     { contId: "resultadoFotos",     data: IDEAS_FOTOS },
+  historia: { contId: "resultadoHistorias", data: IDEAS_HISTORIAS },
+  concurso: { contId: "resultadoConcursos", data: IDEAS_CONCURSOS }
+};
+
+/* Banco temporal en memoria (no persistido): guarda el contenido completo de cada
+   idea generada en pantalla, para poder recuperarlo íntegro al guardar en Memoria. */
+const bancoIdeas = {};
+
+function generarIdea(tipo) {
+  const cfg = IDEAS_MAP[tipo];
+  if (!cfg) return;
+  const cont = document.getElementById(cfg.contId);
+  if (!cont) return;
+
+  const item = cfg.data[Math.floor(Math.random() * cfg.data.length)];
+
+  // Imagen en formato vertical 9:16 (1080x1920), tamaño real de Historias de Instagram
+  const seed = Math.floor(Math.random() * 100000);
+  const imgUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(item.promptImg)}?width=1080&height=1920&nologo=true&seed=${seed}&model=flux`;
+  const uid = "img_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+
+  bancoIdeas[uid] = { titulo: item.titulo, pasoApaso: item.pasoApaso, imgUrl: imgUrl, tipo: tipo };
+
+  const html = `
+    <div class="idea-card rounded-lg p-4 space-y-3 fade-in">
+      <h4 class="font-hand text-2xl text-navy">📌 ${item.titulo}</h4>
+      
+      <div class="bg-paper/50 p-3 rounded-lg border border-ink/10">
+        <p class="font-bold text-navy text-sm mb-1">📋 PASO A PASO EXPLICADO:</p>
+        <p class="text-sm text-ink/90 leading-relaxed">${item.pasoApaso}</p>
+      </div>
+
+      <div>
+        <p class="font-bold text-navy text-sm mb-1">📸 IMAGEN LISTA PARA SUBIR A HISTORIAS (formato 9:16):</p>
+        <div id="${uid}_wrap" class="w-full max-w-[280px] mx-auto aspect-[9/16] rounded-lg shadow-md mb-2 bg-ink/10 overflow-hidden relative">
+          <div id="${uid}_loader" class="absolute inset-0 flex items-center justify-center text-xs text-ink/50 font-body px-4 text-center">Generando imagen HD...</div>
+          <img id="${uid}" src="${imgUrl}" alt="Imagen generada para ${sanitizar(item.titulo)}" class="w-full h-full object-cover opacity-0 transition-opacity duration-300" loading="lazy"
+               onload="document.getElementById('${uid}_loader').style.display='none'; this.style.opacity=1;"
+               onerror="document.getElementById('${uid}_loader').innerText='No se pudo cargar la imagen. Toca Reintentar.';">
+        </div>
+        <div class="flex flex-wrap gap-2 justify-center">
+          <button onclick="reintentarImagen('${uid}')" class="chip bg-hlblue/30 hover:bg-hlblue/50 text-navy font-bold py-1 px-3">🔄 Reintentar</button>
+          <a href="${imgUrl}" target="_blank" rel="noopener" class="chip bg-navy/10 hover:bg-navy/20 text-navy font-bold py-1 px-3">🔍 Ver completa</a>
+          <a href="${imgUrl}" target="_blank" download="barbeder-historia-${uid}.jpg" class="chip bg-hlgreen/30 hover:bg-hlgreen/50 text-navy font-bold py-1 px-3">📥 Descargar para Historias</a>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button onclick="guardarMemoriaLocal('${uid}')" class="chip bg-navy/10 hover:bg-navy/20">📌 Guardar en memoria</button>
+      </div>
+    </div>
+  `;
+
+  cont.innerHTML = html + cont.innerHTML;
+}
+
+function reintentarImagen(uid) {
+  const img = document.getElementById(uid);
+  const loader = document.getElementById(uid + "_loader");
+  if (!img) return;
+  const base = img.src.split("&seed=")[0];
+  const nuevoSeed = Math.floor(Math.random() * 100000);
+  loader.style.display = "flex";
+  loader.innerText = "Generando imagen HD...";
+  img.style.opacity = 0;
+  img.src = `${base}&seed=${nuevoSeed}&model=flux&_r=${Date.now()}`;
+}
+
+/* Captions: textos + hashtags listos, independientes de imagen */
+const CAPTIONS_SETS = [
+  {
+    texto: "Un buen fade no se improvisa, se construye ✂️🔥 Agenda tu hora y vení a marcar la diferencia.",
+    hashtags: "#barbero #barbershop #fade #degradado #barberlife #cortedecabello #estilo #barberia #santiago #barberosdechile"
+  },
+  {
+    texto: "Detalles que se notan a la distancia 💈 Contorno limpio, líneas precisas, cero apuro.",
+    hashtags: "#barber #skinfade #barberstyle #cortemasculino #barbershopconnect #barberos #barba #tijeras #barberiachile"
+  },
+  {
+    texto: "Antes vs después. Así se transforma tu semana con un buen corte 🔁✂️",
+    hashtags: "#antesydespues #transformacion #barberlife #fadehaircut #barberosdechile #cortesdemoda #barberia #estiloshombre"
+  },
+  {
+    texto: "Cupos limitados para esta semana. Escríbeme y aseguras tu hora antes que se llene la agenda 📅💈",
+    hashtags: "#agenda #barberoprofesional #barbershop #citas #cortehombre #barberia #santiagochile #fade #barberlife"
+  },
+  {
+    texto: "La barba también se cuida con técnica, no solo con navaja 🧔✂️ Contorno, hidratación y perfilado.",
+    hashtags: "#barba #barbagrooming #barberchile #cuidadodebarba #barbershop #barberos #estilomasculino #barberlife"
+  }
+];
+
+let ultimasCaptions = [];
+
+function generarCaptions() {
+  const cont = document.getElementById("resultadoHashtags");
+  if (!cont) return;
+  ultimasCaptions = [...CAPTIONS_SETS].sort(() => 0.5 - Math.random()).slice(0, 3);
+
+  cont.innerHTML = ultimasCaptions.map((set, i) => `
+    <div class="idea-card rounded-lg p-4 space-y-2 fade-in">
+      <p class="font-body text-ink/90">${sanitizar(set.texto)}</p>
+      <p class="font-mono text-xs text-navy/80 leading-relaxed">${sanitizar(set.hashtags)}</p>
+      <div class="flex gap-2 pt-1 flex-wrap">
+        <button onclick="copiarCaptionParte(${i}, 'texto')" class="chip bg-navy/10 hover:bg-navy/20">📋 Copiar texto</button>
+        <button onclick="copiarCaptionParte(${i}, 'hashtags')" class="chip bg-hlblue/30 hover:bg-hlblue/50">#️⃣ Copiar hashtags</button>
+        <button onclick="copiarCaptionParte(${i}, 'todo')" class="chip bg-hlgreen/30 hover:bg-hlgreen/50">📋 Copiar todo</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function copiarCaptionParte(i, parte) {
+  const set = ultimasCaptions[i];
+  if (!set) return;
+  let texto;
+  if (parte === "texto") texto = set.texto;
+  else if (parte === "hashtags") texto = set.hashtags;
+  else texto = set.texto + "\n\n" + set.hashtags;
+  copiarTextoDirecto(texto);
+}
+
+function copiarTextoDirecto(txt) {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(txt);
+    toast("Copiado al portapapeles ✍️");
+  }
+}
+
+/* Motor de respuestas del chat: varias respuestas detalladas por tema,
+   que rotan para no repetir lo mismo si preguntas dos veces sobre lo mismo. */
+const contadorTemas = {};
+
+const TEMAS_CHAT = [
+  {
+    id: "reel",
+    palabras: ["reel", "video", "tiktok", "transicion", "transición"],
+    respuestas: [
+      "Para un buen Reel de barbería, la clave está en los primeros 2 segundos: arranca con la máquina ya en movimiento o con el cliente sentado, nunca con pantalla en negro. Usa la pestaña **🎥 Reels/TikTok** para generar una idea completa con paso a paso y una imagen de referencia lista para descargar.",
+      "Otra estrategia que funciona muy bien: graba la misma toma dos veces (antes y después del corte) desde exactamente el mismo ángulo, y en la edición corta justo en el momento del cambio. Eso genera el efecto 'transición mágica' que retiene mucho al espectador. Puedes ver un ejemplo completo en la pestaña de Reels.",
+      "Si ya probaste el formato de transición, te recomiendo variar con ASMR: acércate al micrófono del celular al sonido de la tijera o la navaja, sin música de fondo, y agrega subtítulos cortos. Este formato suele tener mejor retención porque genera una sensación satisfactoria (lo que se conoce como 'sonido oddly satisfying').",
+      "Para que el algoritmo empuje más tu Reel, publica entre 3 y 5 veces por semana, mantenlo bajo 15 segundos, y usa un gancho textual en pantalla en el primer segundo (ej: 'Mira esta transformación'). La duración corta + gancho inmediato es lo que más mejora la retención según el comportamiento típico de la plataforma."
+    ]
+  },
+  {
+    id: "foto",
+    palabras: ["foto", "fotografia", "fotografía", "imagen", "iluminacion", "iluminación", "luz"],
+    respuestas: [
+      "Para fotos de barbería que se vean profesionales, la iluminación es lo más importante: usa una sola fuente de luz a 45° del cliente en vez de la luz general del local, así resaltas el degradado con sombras definidas. Revisa la pestaña **📸 Fotos** para generar una idea con instrucciones exactas.",
+      "Un truco que casi nadie usa: apaga las luces del techo y usa solo un aro de luz o el flash del celular rebotado en una pared blanca. Esto evita las sombras duras que aplanan el resultado del corte en la foto.",
+      "Si ya dominas la iluminación, el siguiente nivel es la composición: fotografía el perfil lateral completo (de patilla a nuca) en vez de solo la cara, porque ahí es donde se nota el trabajo técnico del fade. Usa el modo Retrato en 'Luz de estudio' si tienes iPhone.",
+      "Para destacar en el feed, sube el contraste levemente y baja un poco las sombras al editar (en la app de Fotos o en Lightroom mobile). Eso resalta la textura del corte sin que se vea artificial. Evita filtros que cambien el tono de piel."
+    ]
+  },
+  {
+    id: "historia",
+    palabras: ["historia", "historias", "story", "stories"],
+    respuestas: [
+      "Las historias funcionan mejor cuando son interactivas: usa el sticker de Encuesta para preguntar 'Fade alto o bajo' o el de Preguntas para un Q&A. Ve a la pestaña **📱 Historias** y genero una idea completa con el paso a paso.",
+      "Un formato que casi no se usa y funciona muy bien: cuenta regresiva para la apertura de agenda. Instagram avisa automáticamente a quien se suscribió, así generas recordatorio sin publicar de nuevo.",
+      "Si ya usaste encuestas, prueba el sticker de 'Preguntas' abierto por 24 horas pidiendo dudas sobre cortes o cuidado de barba, y responde cada una en historias nuevas mostrando trabajos como referencia. Después guarda todo en un Destacado de 'Preguntas Frecuentes'.",
+      "Para historias que venden, alterna contenido de valor (tips de cuidado) con contenido de urgencia (cupos limitados de la semana) y contenido humano (tu cara, no solo cortes). Esa mezcla es la que más convierte seguidores en clientes."
+    ]
+  },
+  {
+    id: "concurso",
+    palabras: ["concurso", "sorteo", "giveaway", "premio"],
+    respuestas: [
+      "Para un concurso efectivo pide solo 3 acciones simples: seguir la cuenta, dar like y etiquetar a 2 amigos. Mientras más pasos agregues, menos gente participa. Revisa la pestaña **🏆 Concursos** para la estrategia completa.",
+      "Deja el concurso abierto entre 5 y 7 días, ni más ni menos: menos tiempo no alcanza para viralizar, más tiempo hace que la gente pierda el interés.",
+      "Un formato distinto al clásico sorteo: 'Adivina el estilo', donde publicas la foto del cliente antes del corte (recortando el resultado) y la gente adivina qué le vas a hacer en los comentarios. Genera mucha más interacción que pedir solo un like.",
+      "Después de cada concurso, publica el resultado del ganador como contenido de agradecimiento — es una pieza de contenido extra gratis y refuerza que los premios son reales, lo que motiva a más gente a participar la próxima vez."
+    ]
+  },
+  {
+    id: "hashtag",
+    palabras: ["hashtag", "caption", "texto", "descripcion", "descripción"],
+    respuestas: [
+      "Para captions efectivos combina un texto corto y directo con una llamada a la acción clara (agenda, escribe, comenta). Ve a la pestaña **#️⃣ Captions** y genero varias opciones listas con hashtags para copiar.",
+      "En hashtags, mezcla 3 tipos: genéricos (#barbershop, #fade), locales (#barberiasantiago o tu comuna) y de nicho (#skinfade, #barberlife). Usar solo hashtags gigantes y genéricos hace que tu publicación se pierda entre millones.",
+      "Evita captions largos tipo párrafo: en Instagram y TikTok las primeras 1-2 líneas son las que se ven sin expandir, así que pon ahí el mensaje más importante o el gancho.",
+      "Si notas que un caption te funcionó bien (buenas visitas al perfil o mensajes), reutiliza esa misma estructura cambiando solo el detalle del corte — no hace falta reinventar el texto cada vez."
+    ]
+  },
+  {
+    id: "nota",
+    palabras: ["nota", "frase"],
+    respuestas: [
+      "Las Notas de Instagram son ideales para avisos rápidos tipo 'Cupos disponibles hoy'. Te abro la pestaña de **📝 Notas Perfil** con varias frases listas para copiar.",
+      "Cambia tu nota 2-3 veces por semana como mínimo: es lo primero que ven tus seguidores más frecuentes al abrir Instagram, y si nunca cambia, deja de generar interés."
+    ]
+  },
+  {
+    id: "horario",
+    palabras: ["hora", "horario", "cuando publicar", "cuándo publicar", "mejor hora"],
+    respuestas: [
+      "Para una barbería, los mejores horarios suelen ser al mediodía (12-14h) y en la noche (19-21h), que es cuando la gente revisa el celular en pausas o después del trabajo pensando en el fin de semana.",
+      "Los jueves y viernes en la tarde son ideales para contenido de 'agenda abierta', porque es cuando la gente decide dónde cortarse el pelo para el fin de semana.",
+      "Más importante que la hora exacta es la constancia: publicar 3-4 veces por semana de forma regular funciona mejor que publicar mucho una semana y nada la siguiente."
+    ]
+  },
+  {
+    id: "crecimiento",
+    palabras: ["seguidores", "crecer", "crecimiento", "engagement", "algoritmo"],
+    respuestas: [
+      "Lo que más hace crecer una cuenta de barbería es la constancia en Reels cortos (menos de 15 segundos) combinados con contenido de historias diario. El algoritmo premia cuentas activas, no cuentas que publican una vez al mes.",
+      "Responde todos los comentarios y mensajes directos rápido: eso también afecta cómo la plataforma distribuye tu contenido, porque mide qué tan 'viva' está tu cuenta.",
+      "Colabora con otros negocios locales (barberías, tiendas de ropa) haciendo Reels juntos o etiquetándose: eso expone tu cuenta a audiencias nuevas de la misma zona."
+    ]
+  },
+  {
+    id: "precio",
+    palabras: ["precio", "cobrar", "tarifa", "cuanto cobrar", "cuánto cobrar"],
+    respuestas: [
+      "En redes sociales evita publicar precios exactos en el caption: mejor invita a escribir por DM o WhatsApp. Esto genera una conversación directa donde puedes explicar el valor del servicio, en vez de que solo comparen el número.",
+      "Si quieres mostrar precios, hazlo en las Notas de Instagram o en historias fijadas en Destacados, así no queda como el mensaje principal de cada publicación."
+    ]
+  },
+  {
+    id: "atencion_cliente",
+    palabras: ["saludar", "saludo", "recibir", "bienvenida", "confianza", "comodidad", "primera impresion", "primera impresión", "presentarme", "presentar", "trato al cliente", "atencion al cliente", "atención al cliente"],
+    respuestas: [
+      "Buena pregunta, y en un estudio (vs. una barbería tradicional más ruidosa/informal) el saludo marca el tono de toda la experiencia. Te dejo un protocolo que funciona bien: 1) Salúdalo por su nombre apenas entra ('Hola [nombre], bienvenido') — genera cercanía sin ser invasivo. 2) Ofrece un apretón de manos firme pero breve, o un saludo con la mano si prefieres mantener distancia; evita abrazos o contacto excesivo con clientes nuevos. 3) Agradece que haya elegido tu estudio y ofrécele algo (agua, café) mientras se acomoda — eso comunica cuidado sin sonar servil. 4) Antes de tocar las tijeras, siéntate o párate frente a él un momento y pregúntale qué tiene en mente para hoy: eso da la señal de que aquí se escucha, no se apura.",
+      "Sobre el tono: en un estudio (más íntimo que una barbería grande) puedes bajar el volumen de la 'energía de barbería' (bromas fuertes, música alta) y subir la 'energía de sesión personalizada'. Habla con calma, mantén contacto visual al escuchar, y usa un tono cordial pero no forzadamente formal — ni de 'usted' rígido ni de exceso de confianza. La regla práctica: espeja la energía del cliente los primeros 2-3 minutos. Si llega serio o apurado, sé eficiente y directo. Si llega relajado y conversador, puedes abrir más charla. Eso genera comodidad real porque el cliente siente que te adaptas a él, no al revés.",
+      "Para generar confianza sin perder el respeto, la consulta previa al corte es clave: antes de empezar, muéstrale el espejo y pregúntale específicamente qué quiere mantener y qué quiere cambiar ('¿Qué es lo que más te gusta de tu corte actual?' es mejor pregunta que '¿qué te hago?'). Esto hace dos cosas: demuestra profesionalismo técnico y le da al cliente sensación de control sobre el resultado, lo cual genera mucha más confianza que solo ser simpático.",
+      "Al despedirte también se construye la relación: agradece explícitamente ('Gracias por venir, un gusto atenderte'), pregúntale cómo se sintió con el resultado mirándose al espejo, y ofrécele agendar la próxima hora ahí mismo si le fue bien. Ese cierre cálido pero profesional es lo que hace que un cliente nuevo se vuelva recurrente en un estudio, donde la experiencia completa (no solo el corte) es lo que se está vendiendo."
+    ]
+  },
+  {
+    id: "higiene",
+    palabras: ["higiene", "desinfectar", "esterilizar", "limpieza", "sanitiz", "contagio", "viruela"],
+    respuestas: [
+      "La higiene es innegociable en barbería, tanto por salud como por confianza del cliente. Usa desinfectante de nivel hospitalario (tipo Barbicide o similar) para máquinas, tijeras y navajas entre cada cliente, no solo al final del día. Las cuchillas de navaja deben ser desechables y cambiarse por cliente, sin excepción.",
+      "Para el cliente, la higiene visible también importa: cambia la toalla de cuello por una limpia en cada servicio (no reutilices), y ten a la vista tu proceso de desinfección — muchos estudios ahora graban un 'clip de higiene' para redes porque genera mucha confianza mostrar que te tomas en serio la limpieza.",
+      "Ventila el espacio entre clientes, limpia la silla y el espejo con desinfectante, y lávate las manos entre servicios. Si atiendes en un estudio (espacio más cerrado que una barbería con local abierto), esto es aún más importante porque el cliente lo nota más de cerca."
+    ]
+  },
+  {
+    id: "herramientas",
+    palabras: ["maquina", "máquina", "cuchilla", "navaja", "tijera", "afilar", "mantenimiento de herramientas", "cuidado de herramientas"],
+    respuestas: [
+      "Para que tus máquinas duren y corten parejo, límpialas con cepillo después de cada uso (elimina el pelo acumulado en la cuchilla) y aceítalas al menos una vez al día si trabajas seguido — una cuchilla seca se recalienta y pierde filo mucho más rápido.",
+      "Las tijeras de corte necesitan afilado profesional cada 3-6 meses dependiendo del uso, no las afiles tú mismo salvo que tengas el equipo adecuado, porque un mal afilado arruina el ángulo del filo. Guárdalas siempre en un estuche, nunca sueltas en un cajón donde se golpeen entre sí.",
+      "Ten siempre un set de cuchillas de repuesto para tus máquinas: una cuchilla desgastada hace que el degradado se vea 'peludo' en vez de limpio, aunque tu técnica sea perfecta. Es uno de los errores más comunes que afecta la calidad percibida del trabajo."
+    ]
+  },
+  {
+    id: "tecnica_corte",
+    palabras: ["tecnica", "técnica", "degradado", "fade tecnica", "contorno tecnica", "difuminado", "capas", "como hacer un fade", "cómo hacer un fade"],
+    respuestas: [
+      "Para un fade limpio, la clave está en las transiciones de guía: no saltes de una guía muy corta a una muy larga en la misma pasada. Trabaja en capas (0.5, 1, 1.5, 2mm) haciendo movimientos en 'C' o arcos suaves, superponiendo cada pasada sobre el 30-40% de la anterior, para que no queden líneas marcadas.",
+      "El ángulo de la máquina cambia todo: mantén la máquina casi plana contra la piel en la zona más baja (para dejarla al ras) y ve abriendo el ángulo levemente a medida que subes hacia donde termina el degradado, para que se difumine en vez de cortar en escalón.",
+      "Para el contorno final, usa la navaja o el trimmer en seco (sin espuma) para líneas más precisas en la patilla y nuca, y en seco (piel estirada con la mano libre) para evitar cortes. La línea de contorno es lo que más se nota en fotos, así que tómate el tiempo extra ahí."
+    ]
+  },
+  {
+    id: "cuidado_piel_navaja",
+    palabras: ["irritacion", "irritación", "afeitar", "post afeitado", "piel sensible", "corte con navaja", "quemadura de navaja"],
+    respuestas: [
+      "Para minimizar irritación al afeitar, siempre trabaja a favor de la dirección del crecimiento del vello en la primera pasada, y solo hagas una segunda pasada en contra si la piel del cliente lo tolera bien (pregúntale si tiene piel sensible antes de empezar).",
+      "Usa siempre una toalla tibia antes de afeitar para abrir el poro y ablandar el vello, y después del afeitado aplica un post-afeitado sin alcohol si el cliente tiene piel sensible (el alcohol reseca e irrita más de lo que desinfecta en pieles reactivas).",
+      "Si notas que un cliente se irrita seguido, recomiéndale espaciar más el afeitado a ras o cambiar a un contorno con máquina en vez de navaja — parte de generar confianza es también saber aconsejar lo que le conviene a su piel, no solo hacer lo que pide."
+    ]
+  },
+  {
+    id: "manejo_quejas",
+    palabras: ["queja", "reclamo", "no le gusto", "no le gustó", "cliente molesto", "corte mal", "no quedo bien", "no quedó bien"],
+    respuestas: [
+      "Si un cliente no queda conforme, lo primero es escuchar sin ponerte a la defensiva: pregunta específicamente qué no le gustó (¿el largo, la forma, la línea?) antes de intentar arreglarlo, para no adivinar y empeorarlo.",
+      "Ofrece corregirlo ahí mismo sin costo si es algo ajustable (por ejemplo, parejar un fade o bajar más el contorno). Si el problema es que cortaste más de lo que pidió y no se puede revertir, sé honesto, discúlpate directo y ofrece que su próximo corte sea sin costo o con descuento — eso suele salvar la relación con el cliente.",
+      "Evita justificarte de más ('es que tu pelo es difícil...'): a los clientes les molesta sentir que les echas la culpa. Una disculpa breve y una solución concreta genera mucha más confianza que una explicación larga."
+    ]
+  },
+  {
+    id: "fidelizacion",
+    palabras: ["fidelizar", "cliente recurrente", "retener cliente", "que vuelva", "que vuelvan", "cliente fijo"],
+    respuestas: [
+      "Para que un cliente nuevo se vuelva fijo, anota detalles de su corte (número de máquina usado, estilo, preferencias) en una libreta o notas del celular — que la segunda vez le digas 'ah sí, tú usas 2 en los lados con línea recta' genera mucha fidelidad porque siente que lo recuerdas.",
+      "Ofrece agendar la próxima hora al final de cada corte, ahí mismo, en vez de esperar a que el cliente te escriba después — reduce muchísimo la tasa de clientes que 'se pierden' entre cortes.",
+      "Un recordatorio por WhatsApp 3-4 semanas después del corte ('¿Cómo va el corte? ¿Agendamos?') funciona muy bien para traer de vuelta a clientes que se olvidaron de agendar, sin sonar invasivo si lo mandas con buena onda."
+    ]
+  },
+  {
+    id: "ambiente_estudio",
+    palabras: ["ambiente", "decoracion", "decoración", "experiencia del cliente", "exclusivo", "ambientacion", "ambientación"],
+    respuestas: [
+      "Un estudio (a diferencia de una barbería con más movimiento) vende principalmente 'experiencia personalizada', así que cuida detalles como música a volumen conversacional (no de fondo para gritar), buena iluminación cálida, y que el cliente no tenga que esperar de pie — eso ya lo diferencia de una barbería tradicional.",
+      "Detalles pequeños generan gran percepción de valor: ofrecer algo de tomar, tener wifi disponible, o simplemente que el espacio esté ordenado y sin pelo del cliente anterior en el piso cuando llega el siguiente.",
+      "Si atiendes solo (sin otros barberos alrededor), aprovecha eso como ventaja: comunica que en tu estudio el cliente tiene tu atención 100% dedicada, sin que estés hablando con otros barberos o clientes mientras lo atiendes."
+    ]
+  },
+  {
+    id: "up_selling",
+    palabras: ["recomendar producto", "vender producto", "upsell", "up-selling", "complementar servicio", "productos barberia"],
+    respuestas: [
+      "Recomienda productos solo cuando resuelvan algo que ya notaste en el cliente (ej: 'tu pelo tiende a resecarse, te serviría una cera con base de agua') en vez de ofrecer lo mismo a todos — se siente más como consejo profesional que como venta.",
+      "El mejor momento para recomendar es al final, mostrando cómo quedó el peinado con el producto puesto ('mira cómo se ve con un poco de esto') — la demostración vende más que la explicación.",
+      "Ofrecer combos simples (corte + barba, o corte + tratamiento capilar) en tu carta de servicios aumenta el ticket promedio sin que se sienta forzado, porque el cliente elige el combo desde el inicio."
+    ]
+  },
+  {
+    id: "tipos_barba",
+    palabras: ["tipos de barba", "diseño de barba", "diseno de barba", "forma de rostro", "barba segun rostro", "barba según rostro"],
+    respuestas: [
+      "La forma del rostro guía el diseño de barba: en rostros redondos conviene una barba con más volumen en la mandíbula y menos en los cachetes, para alargar visualmente la cara. En rostros alargados, mejor una barba más corta en el mentón y algo más ancha en los laterales.",
+      "Para rostros cuadrados, una barba con bordes más suaves (no líneas tan rectas) suaviza la mandíbula marcada. Para rostros ovalados (la forma más versátil), casi cualquier estilo de barba funciona bien.",
+      "Independiente de la forma, mantener las líneas del cuello y los pómulos bien definidas es lo que hace ver una barba 'arreglada' vs 'descuidada' — es de los detalles que más recuerda un cliente después del servicio."
+    ]
+  },
+  {
+    id: "negocio",
+    palabras: ["emprender", "negocio", "rentabilidad", "administrar", "gestionar", "gestion", "gestión", "cuanto ganar", "cuánto ganar"],
+    respuestas: [
+      "Para que un estudio sea rentable, calcula tu 'costo por silla por hora' (arriendo + insumos + tiempo) y asegúrate de que tu precio por corte cubra eso con margen — muchos barberos fijan precios por comparación con la competencia sin mirar sus propios costos reales.",
+      "Lleva un registro simple de cuántos clientes nuevos vs. recurrentes tienes cada mes: si la mayoría son nuevos y pocos vuelven, el problema no es de marketing sino de retención (revisa el tema de fidelización). Si tienes pocos nuevos, ahí sí es momento de invertir más en redes.",
+      "Diversificar ingresos ayuda: además del corte, ofrece servicios de mayor margen como tratamientos de barba, coloración o venta de productos — eso sube tu ingreso promedio por cliente sin necesitar más clientes nuevos cada mes."
+    ]
+  }
+];
+
+const RESPUESTAS_GENERICAS = [
+  "No tengo una respuesta específica guardada para eso exacto, pero te puedo ayudar de dos formas: si es sobre contenido (Reels, fotos, historias, concursos, captions), dime cuál y te doy una estrategia paso a paso. Si es una duda de barbería (técnica, atención al cliente, higiene, negocio), pregúntamelo con más detalle y te la respondo a fondo — mientras más específica la pregunta, más útil te puedo ser.",
+  "Esa consulta es un poco amplia para darte algo concreto de una. Te sirvo tanto en contenido para redes como en temas de barbería (técnica de corte, trato al cliente, higiene, manejo del negocio). Cuéntame el contexto exacto de tu duda y te doy pasos accionables, no una respuesta genérica."
+];
+
+function siguienteRespuesta(id, lista) {
+  const n = contadorTemas[id] || 0;
+  contadorTemas[id] = n + 1;
+  return lista[n % lista.length];
+}
+
+function responderPregunta(pregunta) {
+  const norm = pregunta.toLowerCase();
+
+  if (norm.includes("nota") || norm.includes("frase")) {
+    cambiarTab("notas");
+    generarNotas();
+  } else if (norm.includes("historia") || norm.includes("stor")) {
+    cambiarTab("historias");
+  } else if (norm.includes("concurso") || norm.includes("sorteo")) {
+    cambiarTab("concursos");
+  } else if (norm.includes("hashtag") || norm.includes("caption")) {
+    cambiarTab("hashtags");
+  } else if (norm.includes("reel") || norm.includes("tiktok")) {
+    cambiarTab("reels");
+  } else if (norm.includes("foto") || norm.includes("imagen")) {
+    cambiarTab("fotos");
+  }
+
+  for (const tema of TEMAS_CHAT) {
+    if (tema.palabras.some(p => norm.includes(p))) {
+      return siguienteRespuesta(tema.id, tema.respuestas);
+    }
+  }
+
+  return siguienteRespuesta("generico", RESPUESTAS_GENERICAS);
+}
+
+document.getElementById("formChat").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = document.getElementById("inputPregunta");
+  const txt = input.value.trim();
+  if (!txt) return;
+
+  chatHistorial.push({ rol: "user", texto: txt });
+  const resp = responderPregunta(txt);
+  chatHistorial.push({ rol: "ia", texto: resp });
+  guardarChat();
+  renderizarChat();
+  input.value = "";
+});
+
+function formatearTextoChat(txt) {
+  // Escapa HTML primero (seguridad) y luego convierte **negrita** a <strong>
+  return sanitizar(txt).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+}
+
+function renderizarChat() {
+  const cont = document.getElementById("chatHistorial");
+  if (chatHistorial.length === 0) {
+    cont.innerHTML = `<div class="burbuja-ia p-3 rounded-xl max-w-[85%] fade-in">${formatearTextoChat("¡Qué tal! Soy **Barbeder IA**. Puedo ayudarte con contenido (Reels, fotos, historias, concursos, captions) y también con dudas de barbería: técnica de corte, atención al cliente, higiene, manejo de quejas, fidelización o negocio. ¿En qué te ayudo hoy?")}</div>`;
+    return;
+  }
+  cont.innerHTML = chatHistorial.map(m => `
+    <div class="flex ${m.rol === "user" ? "justify-end" : "justify-start"}">
+      <div class="${m.rol === "user" ? "burbuja-user" : "burbuja-ia"} p-3 max-w-[85%] fade-in">${formatearTextoChat(m.texto)}</div>
+    </div>
+  `).join("");
+  cont.scrollTop = cont.scrollHeight;
+}
+
+function cambiarTab(nombre) {
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("hidden", p.dataset.panel !== nombre));
+  document.querySelectorAll(".tab-libreta").forEach(t => t.classList.toggle("active", t.dataset.tab === nombre));
+  if (nombre === "memoria") renderizarMemoria();
+}
+
+/* Memoria: guardar ideas y ver historial de chat */
+function guardarMemoriaLocal(uid) {
+  const registro = bancoIdeas[uid];
+  if (!registro) {
+    toast("No se pudo guardar, genera la idea de nuevo", "error");
+    return;
+  }
+  const yaExiste = ideasGuardadas.some(i => i.titulo === registro.titulo && i.imgUrl === registro.imgUrl);
+  if (yaExiste) {
+    toast("Esa idea ya estaba guardada 👍");
+    return;
+  }
+  ideasGuardadas.unshift({
+    id: Date.now(),
+    titulo: registro.titulo,
+    pasoApaso: registro.pasoApaso,
+    imgUrl: registro.imgUrl,
+    tipo: registro.tipo,
+    fecha: new Date().toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit", year: "numeric" })
+  });
+  guardarIdeas();
+  toast("Guardado en memoria 📌");
+  renderizarMemoria();
+}
+
+function eliminarIdeaGuardada(id) {
+  ideasGuardadas = ideasGuardadas.filter(i => i.id !== id);
+  guardarIdeas();
+  renderizarMemoria();
+}
+
+function borrarMemoria() {
+  if (ideasGuardadas.length === 0) return;
+  if (!confirm("¿Borrar todas las ideas guardadas? Esta acción no se puede deshacer.")) return;
+  ideasGuardadas = [];
+  guardarIdeas();
+  toast("Ideas guardadas eliminadas 🗑️");
+  renderizarMemoria();
+}
+
+function borrarChatHistorial() {
+  if (chatHistorial.length === 0) return;
+  if (!confirm("¿Borrar todo el historial de chat? Esta acción no se puede deshacer.")) return;
+  chatHistorial = [];
+  guardarChat();
+  toast("Historial de chat eliminado 🗑️");
+  renderizarChat();
+  renderizarMemoria();
+}
+
+function renderizarMemoria() {
+  const contIdeas = document.getElementById("listaGuardadas");
+  if (contIdeas) {
+    contIdeas.innerHTML = ideasGuardadas.length === 0
+      ? `<p class="text-sm text-ink/50 italic">Todavía no guardaste ninguna idea. Toca "📌 Guardar en memoria" en cualquier idea generada.</p>`
+      : ideasGuardadas.map(i => {
+          // Ideas guardadas antes de esta actualización solo tienen título (sin detalle completo)
+          if (!i.pasoApaso) {
+            return `
+              <div class="idea-card rounded-lg p-3 flex justify-between items-center gap-2 fade-in">
+                <div>
+                  <span class="font-hand text-xl text-navy">${sanitizar(i.titulo)}</span>
+                  <span class="block text-xs text-ink/50">${sanitizar(i.fecha)} · guardada antes de la actualización, sin detalle disponible</span>
+                </div>
+                <button onclick="eliminarIdeaGuardada(${i.id})" class="chip bg-margin/10 text-margin hover:bg-margin/20 flex-shrink-0">🗑️</button>
+              </div>
+            `;
+          }
+          const uidMem = "mem_" + i.id;
+          return `
+            <details class="idea-card rounded-lg p-3 fade-in">
+              <summary class="cursor-pointer flex justify-between items-center gap-2 list-none">
+                <span class="font-hand text-xl text-navy">📌 ${sanitizar(i.titulo)}</span>
+                <span class="text-xs text-ink/50 flex-shrink-0">${sanitizar(i.fecha)} · toca para abrir</span>
+              </summary>
+              <div class="mt-3 space-y-3">
+                <div class="bg-paper/50 p-3 rounded-lg border border-ink/10">
+                  <p class="font-bold text-navy text-sm mb-1">📋 PASO A PASO EXPLICADO:</p>
+                  <p class="text-sm text-ink/90 leading-relaxed">${i.pasoApaso}</p>
+                </div>
+                <div>
+                  <p class="font-bold text-navy text-sm mb-1">📸 IMAGEN:</p>
+                  <div class="w-full max-w-[280px] mx-auto aspect-[9/16] rounded-lg shadow-md mb-2 bg-ink/10 overflow-hidden relative">
+                    <img id="${uidMem}" src="${i.imgUrl}" alt="Imagen guardada de ${sanitizar(i.titulo)}" class="w-full h-full object-cover" loading="lazy">
+                  </div>
+                  <div class="flex flex-wrap gap-2 justify-center">
+                    <a href="${i.imgUrl}" target="_blank" rel="noopener" class="chip bg-navy/10 hover:bg-navy/20 text-navy font-bold py-1 px-3">🔍 Ver completa</a>
+                    <a href="${i.imgUrl}" target="_blank" download="barbeder-${uidMem}.jpg" class="chip bg-hlgreen/30 hover:bg-hlgreen/50 text-navy font-bold py-1 px-3">📥 Descargar</a>
+                  </div>
+                </div>
+                <button onclick="eliminarIdeaGuardada(${i.id})" class="chip bg-margin/10 text-margin hover:bg-margin/20">🗑️ Eliminar de memoria</button>
+              </div>
+            </details>
+          `;
+        }).join("");
+  }
+
+  const contHist = document.getElementById("listaHistorial");
+  if (contHist) {
+    contHist.innerHTML = chatHistorial.length === 0
+      ? `<p class="text-sm text-ink/50 italic">Todavía no hay conversación en el chat.</p>`
+      : `<div class="flex justify-end mb-2">
+           <button onclick="borrarChatHistorial()" class="chip bg-margin/10 text-margin border border-margin/30 hover:bg-margin/20">🗑️ Borrar historial de chat</button>
+         </div>` +
+        chatHistorial.map(m => `
+          <div class="mb-1"><strong class="text-navy">${m.rol === "user" ? "Tú" : "Barbeder"}:</strong> ${formatearTextoChat(m.texto)}</div>
+        `).join("");
+  }
+}
+
+document.getElementById("tabs").addEventListener("click", (e) => {
+  const tab = e.target.closest(".tab-libreta");
+  if (tab) cambiarTab(tab.dataset.tab);
+});
+
+cargarTodo();
+actualizarReloj();
+renderizarChat();
+cambiarTab("chat");
+</script>
+</body>
+</html>
